@@ -2,49 +2,137 @@
 
 Remove any remaining comments before publishing as these may be displayed on Grafana.com -->
 
-# Rollbar
+# Rollbar Data Source Plugin for Grafana
 
-<!-- To help maximize the impact of your README and improve usability for users, we propose the following loose structure:
+This Grafana data source plugin allows you to query and visualize data from Rollbar, the error monitoring and crash reporting service.
 
-**BEFORE YOU BEGIN**
-- Ensure all links are absolute URLs so that they will work when the README is displayed within Grafana and Grafana.com
-- Be inspired ✨
-  - [grafana-polystat-panel](https://github.com/grafana/grafana-polystat-panel)
-  - [volkovlabs-variable-panel](https://github.com/volkovlabs/volkovlabs-variable-panel)
+## Features
 
-**ADD SOME BADGES**
+- **Multiple Query Types**: Support for various Rollbar API endpoints
+  - Occurrences: List individual error occurrences
+  - Items: List grouped error items 
+  - Occurrence Counts: Get time-series data of occurrence counts
+  - Top Active Items: Get the most active error items
 
-Badges convey useful information at a glance for users whether in the Catalog or viewing the source code. You can use the generator on [Shields.io](https://shields.io/badges/dynamic-json-badge) together with the Grafana.com API
-to create dynamic badges that update automatically when you publish a new version to the marketplace.
+- **Flexible Filtering**: Filter data by:
+  - Environment (production, staging, etc.)
+  - Error level (critical, error, warning, info, debug)
+  - Status (active, resolved, muted)
+  - Framework
+  - Assigned user
+  - Project ID
 
-- For the URL parameter use `https://grafana.com/api/plugins/your-plugin-id`.
-- Example queries:
-  - Downloads: `$.downloads`
-  - Catalog Version: `$.version`
-  - Grafana Dependency: `$.grafanaDependency`
-  - Signature Type: `$.versionSignatureType`
-- Optionally, for the logo parameter use `grafana`.
+## Prerequisites
 
-Full example: ![Dynamic JSON Badge](https://img.shields.io/badge/dynamic/json?logo=grafana&query=$.version&url=https://grafana.com/api/plugins/grafana-polystat-panel&label=Marketplace&prefix=v&color=F47A20)
+- Grafana 10.4.0 or later
+- A Rollbar account with API access
+- A Rollbar read token (with `read` or `post_server_item` scope)
 
-Consider other [badges](https://shields.io/badges) as you feel appropriate for your project.
+## Installation
 
-## Overview / Introduction
-Provide one or more paragraphs as an introduction to your plugin to help users understand why they should use it.
+1. Download the plugin files to your Grafana plugins directory
+2. Restart Grafana
+3. Go to Configuration > Data Sources in Grafana
+4. Add a new data source and select "Rollbar"
 
-Consider including screenshots:
-- in [plugin.json](https://grafana.com/developers/plugin-tools/reference/plugin-json#info) include them as relative links.
-- in the README ensure they are absolute URLs.
+## Configuration
 
-## Requirements
-List any requirements or dependencies they may need to run the plugin.
+### Required Settings
 
-## Getting Started
-Provide a quick start on how to configure and use the plugin.
+- **API Token**: Your Rollbar read token
+  - Go to your Rollbar project settings
+  - Navigate to Project Access Tokens
+  - Create or copy a token with `read` scope
 
-## Documentation
-If your project has dedicated documentation available for users, provide links here. For help in following Grafana's style recommendations for technical documentation, refer to our [Writer's Toolkit](https://grafana.com/docs/writers-toolkit/).
+### Optional Settings
 
-## Contributing
-Do you want folks to contribute to the plugin or provide feedback through specific means? If so, tell them how!
--->
+- **Default Project ID**: Set a default project ID to use for all queries
+  - This can be overridden in individual queries
+  - Find your project ID in the Rollbar URL when viewing your project
+
+## Usage
+
+### Query Types
+
+#### 1. Occurrences
+Lists individual error occurrences with detailed information including timestamps, error levels, environments, and error details.
+
+**Best for**: Detailed error analysis, debugging specific issues
+
+#### 2. Items  
+Lists grouped error items with aggregated statistics like total occurrences, unique occurrences, and status.
+
+**Best for**: Overview of error patterns, monitoring error trends
+
+#### 3. Occurrence Counts
+Provides time-series data showing the number of occurrences over time, grouped by hour.
+
+**Best for**: Time-series dashboards, monitoring error rates over time
+
+#### 4. Top Active Items
+Shows the most active error items sorted by total occurrence count.
+
+**Best for**: Identifying the most problematic errors, prioritizing fixes
+
+### Filtering Options
+
+- **Environment**: Filter by deployment environment (e.g., "production", "staging")
+- **Level**: Filter by error severity (critical, error, warning, info, debug)
+- **Status**: Filter by item status (active, resolved, muted)
+- **Framework**: Filter by application framework (e.g., "rails", "django", "express")
+- **Assigned User**: Filter by assigned user ID
+- **Project ID**: Override the default project ID for this query
+
+## Example Dashboards
+
+### Error Monitoring Dashboard
+
+1. **Time Series Panel** with "Occurrence Counts" query type
+   - Shows error trends over time
+   - Filter by environment=production and level=error
+
+2. **Table Panel** with "Top Active Items" query type  
+   - Shows most problematic errors
+   - Helps prioritize fixes
+
+3. **Stat Panel** with "Items" query type
+   - Shows total number of active errors
+   - Use aggregation to count rows
+
+### Detailed Error Analysis
+
+1. **Table Panel** with "Occurrences" query type
+   - Shows recent error occurrences
+   - Useful for debugging specific issues
+
+2. **Pie Chart** with "Items" query type grouped by level
+   - Shows distribution of error severity
+
+## API Rate Limits
+
+Be aware of Rollbar's API rate limits:
+- 5,000 requests per hour for read tokens
+- Consider caching strategies for high-frequency dashboards
+
+## Troubleshooting
+
+### Common Issues
+
+1. **"Cannot connect to Rollbar API"**
+   - Verify your API token is correct and has proper permissions
+   - Check that your Grafana instance can reach api.rollbar.com
+
+2. **No data returned**
+   - Verify the project ID is correct
+   - Check that your filters aren't too restrictive
+   - Ensure there's data in the selected time range
+
+3. **Permission errors**
+   - Ensure your API token has `read` scope
+   - Verify you have access to the specified project
+
+### Getting Help
+
+- Check the Rollbar API documentation: https://docs.rollbar.com/reference/
+- Review Grafana logs for detailed error messages
+- Verify your query parameters match Rollbar's API requirements

@@ -1,20 +1,20 @@
 import React, { ChangeEvent } from 'react';
 import { InlineField, Input, SecretInput } from '@grafana/ui';
 import { DataSourcePluginOptionsEditorProps } from '@grafana/data';
-import { MyDataSourceOptions, MySecureJsonData } from '../types';
+import { RollbarDataSourceOptions, RollbarSecureJsonData } from '../types';
 
-interface Props extends DataSourcePluginOptionsEditorProps<MyDataSourceOptions, MySecureJsonData> {}
+interface Props extends DataSourcePluginOptionsEditorProps<RollbarDataSourceOptions, RollbarSecureJsonData> { }
 
 export function ConfigEditor(props: Props) {
   const { onOptionsChange, options } = props;
   const { jsonData, secureJsonFields, secureJsonData } = options;
 
-  const onPathChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const onProjectIdChange = (event: ChangeEvent<HTMLInputElement>) => {
     onOptionsChange({
       ...options,
       jsonData: {
         ...jsonData,
-        path: event.target.value,
+        projectId: event.target.value,
       },
     });
   };
@@ -45,22 +45,32 @@ export function ConfigEditor(props: Props) {
 
   return (
     <>
-      <InlineField label="Path" labelWidth={14} interactive tooltip={'Json field returned to frontend'}>
+      <InlineField
+        label="Default Project ID"
+        labelWidth={16}
+        interactive
+        tooltip={'Default project ID to use for queries (can be overridden in individual queries)'}
+      >
         <Input
-          id="config-editor-path"
-          onChange={onPathChange}
-          value={jsonData.path}
-          placeholder="Enter the path, e.g. /api/v1"
+          id="config-editor-project-id"
+          onChange={onProjectIdChange}
+          value={jsonData.projectId || ''}
+          placeholder="Enter your Rollbar project ID"
           width={40}
         />
       </InlineField>
-      <InlineField label="API Key" labelWidth={14} interactive tooltip={'Secure json field (backend only)'}>
+      <InlineField
+        label="API Token"
+        labelWidth={16}
+        interactive
+        tooltip={'Your Rollbar read token (post_server_item or read scope required)'}
+      >
         <SecretInput
           required
           id="config-editor-api-key"
           isConfigured={secureJsonFields.apiKey}
           value={secureJsonData?.apiKey}
-          placeholder="Enter your API key"
+          placeholder="Enter your Rollbar API token"
           width={40}
           onReset={onResetAPIKey}
           onChange={onAPIKeyChange}
