@@ -99,12 +99,19 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
       fields: [
         { name: 'time', type: FieldType.time },
         { name: 'id', type: FieldType.number },
+        { name: 'item_id', type: FieldType.number },
+        { name: 'project_id', type: FieldType.number },
         { name: 'level', type: FieldType.string },
         { name: 'environment', type: FieldType.string },
-        { name: 'platform', type: FieldType.string },
+        { name: 'language', type: FieldType.string },
         { name: 'framework', type: FieldType.string },
         { name: 'title', type: FieldType.string },
         { name: 'uuid', type: FieldType.string },
+        { name: 'server_host', type: FieldType.string },
+        { name: 'server_root', type: FieldType.string },
+        { name: 'notifier_name', type: FieldType.string },
+        { name: 'notifier_version', type: FieldType.string },
+        { name: 'billable', type: FieldType.number },
       ],
     });
 
@@ -112,12 +119,19 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
       frame.add({
         time: occurrence.timestamp * 1000, // Convert to milliseconds
         id: occurrence.id,
-        level: occurrence.level,
-        environment: occurrence.environment,
-        platform: occurrence.platform,
-        framework: occurrence.framework,
-        title: occurrence.body?.message?.body || occurrence.body?.trace?.exception?.class || 'Unknown',
-        uuid: occurrence.uuid,
+        item_id: occurrence.item_id,
+        project_id: occurrence.project_id,
+        level: occurrence.data.level,
+        environment: occurrence.data.environment,
+        language: occurrence.data.language,
+        framework: occurrence.data.framework,
+        title: occurrence.data.body?.message?.body || occurrence.data.body?.trace?.exception?.class || 'Unknown',
+        uuid: occurrence.data.uuid,
+        server_host: occurrence.data.server?.host || '',
+        server_root: occurrence.data.server?.root || '',
+        notifier_name: occurrence.data.notifier?.name || '',
+        notifier_version: occurrence.data.notifier?.version || '',
+        billable: occurrence.billable,
       });
     });
 

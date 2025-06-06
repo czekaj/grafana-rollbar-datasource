@@ -17,31 +17,51 @@ export const DEFAULT_QUERY: Partial<RollbarQuery> = {
 
 export interface RollbarOccurrence {
   id: number;
-  counter: number;
+  project_id: number;
   timestamp: number;
-  uuid: string;
-  level: string;
-  environment: string;
-  platform: string;
-  framework: string;
-  language: string;
-  server?: {
-    host?: string;
-    branch?: string;
-    code_version?: string;
-  };
-  client?: {
-    browser?: string;
-    os?: string;
-  };
-  custom?: Record<string, any>;
-  body: {
-    trace?: any;
-    trace_chain?: any;
-    message?: {
-      body: string;
+  version: number;
+  billable: number;
+  item_id: number;
+  data: {
+    timestamp: number;
+    environment: string;
+    level: string;
+    language: string;
+    framework: string;
+    server?: {
+      host?: string;
+      root?: string;
+      pid?: number;
+      branch?: string;
+      code_version?: string;
     };
-    crash_report?: any;
+    client?: {
+      browser?: string;
+      os?: string;
+    };
+    notifier?: {
+      name: string;
+      version: string;
+      configured_options?: Record<string, any>;
+    };
+    body: {
+      trace?: any;
+      trace_chain?: any;
+      message?: {
+        body: string;
+      };
+      crash_report?: any;
+    };
+    uuid: string;
+    metadata?: {
+      customer_timestamp?: number;
+      timestamp_ms?: number;
+      access_token?: string;
+      api_server_hostname?: string;
+      debug?: Record<string, any>;
+    };
+    custom?: Record<string, any>;
+    retentionDays?: number;
   };
 }
 
