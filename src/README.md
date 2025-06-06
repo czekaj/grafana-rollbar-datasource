@@ -37,20 +37,36 @@ This Grafana data source plugin allows you to query and visualize data from Roll
 
 ## Configuration
 
+> **Important**: Rollbar API tokens are project-specific. If you have multiple Rollbar projects, you'll need to create separate Grafana data source instances for each project, as each data source can only be configured with one API token.
+
 ### Required Settings
 
 - **API Token**: Your Rollbar read token
   - Go to your Rollbar project settings
   - Navigate to Project Access Tokens
   - Create or copy a token with `read` scope
+  - **Note**: Each API token is tied to a specific Rollbar project
 
 ### Optional Settings
 
 - **Default Project ID**: Set a default project ID to use for all queries
   - This can be overridden in individual queries
   - Find your project ID in the Rollbar URL when viewing your project
+  - Should match the project associated with your API token
 
 ## Usage
+
+### Managing Multiple Rollbar Projects
+
+If you need to monitor multiple Rollbar projects in Grafana:
+
+1. **Create separate data sources** for each Rollbar project
+2. **Name them clearly** (e.g., "Rollbar - Production", "Rollbar - Staging", "Rollbar - Mobile App")
+3. **Configure each with its project-specific API token**
+4. **Set the appropriate Project ID** for each data source
+5. **Use different data sources** when creating dashboards for different projects
+
+This approach ensures proper isolation and security between your different Rollbar projects.
 
 ### Query Types
 

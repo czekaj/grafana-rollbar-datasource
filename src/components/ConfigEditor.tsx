@@ -45,11 +45,15 @@ export function ConfigEditor(props: Props) {
 
   return (
     <>
+      <div style={{ marginBottom: '16px', padding: '12px', border: '1px solid #ffa940', borderRadius: '4px' }}>
+        <strong>Important:</strong> Rollbar API tokens are project-specific. For multiple Rollbar projects, create separate data source instances for each project.
+      </div>
+
       <InlineField
-        label="Default Project ID"
+        label="Rollbar Project ID"
         labelWidth={16}
         interactive
-        tooltip={'Default project ID to use for queries (can be overridden in individual queries)'}
+        tooltip={'Project ID to use for queries. Should match the project associated with your API token.'}
       >
         <Input
           id="config-editor-project-id"
@@ -63,7 +67,7 @@ export function ConfigEditor(props: Props) {
         label="API Token"
         labelWidth={16}
         interactive
-        tooltip={'Your Rollbar read token (post_server_item or read scope required)'}
+        tooltip={'Your Rollbar read token (post_server_item or read scope required). Each token is tied to a specific Rollbar project.'}
       >
         <SecretInput
           required
