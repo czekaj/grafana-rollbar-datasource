@@ -66,25 +66,44 @@ export interface RollbarOccurrence {
 }
 
 export interface RollbarItem {
-  id: number;
+  id: string;
+  project_id: number;
   counter: number;
   environment: string;
-  platform: string;
   framework: string;
-  hash: string;
-  level: string;
   title: string;
-  first_occurrence_timestamp: number;
+  last_occurrence_id: number;
   last_occurrence_timestamp: number;
-  last_activated_timestamp: number;
-  last_resolved_timestamp?: number;
-  last_muted_timestamp?: number;
-  activating_occurrence_id: number;
-  project_id: number;
-  status: string;
-  unique_occurrences: number;
   total_occurrences: number;
-  grouping_key: any[];
+  status: string;
+  level: string;
+  resolved_in_version?: string | null;
+  assigned_user_id?: number | null;
+  group_status: number;
+  group_item_id?: number | null;
+  platform: string;
+  hash: string;
+  activating_occurrence_id: number;
+  first_occurrence_timestamp: number;
+  first_occurrence_id: number;
+  integrations_data?: any;
+  public_item_id?: string | null;
+  title_lock: number;
+  level_lock: number;
+  last_activated_timestamp: number;
+  last_resolved_timestamp?: number | null;
+  last_muted_timestamp?: number | null;
+  last_modified_by?: number;
+  project_slug: string;
+  snooze_type?: string | null;
+  snooze_status?: string | null;
+  snooze_expiration_threshold_seconds?: number | null;
+  snooze_expiration_datetime?: string | null;
+  assigned_team_id?: number | null;
+  item_group_item_id: number;
+  counts: number[];
+  occurrences_count: number;
+  unique_occurrences: number;
 }
 
 export interface RollbarOccurrencesResponse {
@@ -105,15 +124,28 @@ export interface RollbarItemsResponse {
 
 export interface RollbarOccurrenceCountsResponse {
   err: number;
-  result: {
-    timestamp: number;
-    count: number;
-  }[];
+  result: [number, number][]; // Array of [timestamp, count] pairs
+}
+
+export interface RollbarTopActiveItem {
+  item: {
+    id: number;
+    counter: number;
+    environment: string;
+    framework: number;
+    last_occurrence_timestamp: number;
+    level: number;
+    occurrences: number;
+    project_id: number;
+    title: string;
+    unique_occurrences: number;
+  };
+  counts: number[]; // 24 hourly counts, oldest first
 }
 
 export interface RollbarTopActiveItemsResponse {
   err: number;
-  result: RollbarItem[];
+  result: RollbarTopActiveItem[];
 }
 
 /**

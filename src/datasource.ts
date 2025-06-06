@@ -16,6 +16,9 @@ import {
   DEFAULT_QUERY,
   RollbarOccurrencesResponse,
   RollbarItemsResponse,
+  RollbarOccurrenceCountsResponse,
+  RollbarTopActiveItemsResponse,
+  RollbarTopActiveItem,
   RollbarOccurrence,
   RollbarItem
 } from './types';
@@ -152,15 +155,29 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
       refId: target.refId,
       fields: [
         { name: 'time', type: FieldType.time },
-        { name: 'id', type: FieldType.number },
+        { name: 'id', type: FieldType.string },
+        { name: 'project_id', type: FieldType.number },
         { name: 'title', type: FieldType.string },
         { name: 'level', type: FieldType.string },
         { name: 'environment', type: FieldType.string },
+        { name: 'framework', type: FieldType.string },
+        { name: 'platform', type: FieldType.string },
         { name: 'status', type: FieldType.string },
         { name: 'total_occurrences', type: FieldType.number },
+        { name: 'occurrences_count', type: FieldType.number },
         { name: 'unique_occurrences', type: FieldType.number },
+        { name: 'counter', type: FieldType.number },
+        { name: 'hash', type: FieldType.string },
+        { name: 'project_slug', type: FieldType.string },
+        { name: 'assigned_user_id', type: FieldType.number },
+        { name: 'assigned_team_id', type: FieldType.number },
+        { name: 'last_occurrence_id', type: FieldType.number },
         { name: 'last_occurrence_timestamp', type: FieldType.time },
         { name: 'first_occurrence_timestamp', type: FieldType.time },
+        { name: 'last_activated_timestamp', type: FieldType.time },
+        { name: 'last_resolved_timestamp', type: FieldType.time },
+        { name: 'last_muted_timestamp', type: FieldType.time },
+        { name: 'resolved_in_version', type: FieldType.string },
       ],
     });
 
@@ -168,14 +185,28 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
       frame.add({
         time: item.last_occurrence_timestamp * 1000,
         id: item.id,
+        project_id: item.project_id,
         title: item.title,
         level: item.level,
         environment: item.environment,
+        framework: item.framework,
+        platform: item.platform,
         status: item.status,
         total_occurrences: item.total_occurrences,
+        occurrences_count: item.occurrences_count,
         unique_occurrences: item.unique_occurrences,
+        counter: item.counter,
+        hash: item.hash,
+        project_slug: item.project_slug,
+        assigned_user_id: item.assigned_user_id || 0,
+        assigned_team_id: item.assigned_team_id || 0,
+        last_occurrence_id: item.last_occurrence_id,
         last_occurrence_timestamp: item.last_occurrence_timestamp * 1000,
         first_occurrence_timestamp: item.first_occurrence_timestamp * 1000,
+        last_activated_timestamp: item.last_activated_timestamp * 1000,
+        last_resolved_timestamp: item.last_resolved_timestamp ? item.last_resolved_timestamp * 1000 : 0,
+        last_muted_timestamp: item.last_muted_timestamp ? item.last_muted_timestamp * 1000 : 0,
+        resolved_in_version: item.resolved_in_version || '',
       });
     });
 
@@ -183,23 +214,30 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
   }
 
   private async queryOccurrenceCounts(target: RollbarQuery, from: number, to: number): Promise<MutableDataFrame> {
-    // This would typically be a POST request to /reports/occurrence_counts
-    // For now, we'll simulate it by grouping occurrences by time
-    const params = this.buildQueryParams(target);
-    const response = await this.request<RollbarOccurrencesResponse>('/instances', params);
+    // Build query parameters for the occurrence counts endpoint
+    const params = new URLSearchParams();
+
+    if (target.environment) {
+      params.append('environment', target.environment);
+    }
+    if (target.level) {
+      params.append('level', target.level);
+    }
+    if (target.framework) {
+      params.append('framework', target.framework);
+    }
+
+    // Add time range parameters (Rollbar expects timestamps in seconds)
+    params.append('min_timestamp', Math.floor(from / 1000).toString());
+    params.append('max_timestamp', Math.floor(to / 1000).toString());
+
+    const response = await this.request<RollbarOccurrenceCountsResponse>('/reports/occurrence_counts', params.toString());
 
     if (response.data.err !== 0) {
       throw new Error('Rollbar API error');
     }
 
-    const occurrences = response.data.result.instances;
-
-    // Group occurrences by hour
-    const counts: { [key: number]: number } = {};
-    occurrences.forEach((occurrence: RollbarOccurrence) => {
-      const hourTimestamp = Math.floor(occurrence.timestamp / 3600) * 3600;
-      counts[hourTimestamp] = (counts[hourTimestamp] || 0) + 1;
-    });
+    const countData = response.data.result;
 
     const frame = new MutableDataFrame({
       refId: target.refId,
@@ -209,9 +247,9 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
       ],
     });
 
-    Object.entries(counts).forEach(([timestamp, count]) => {
+    countData.forEach(([timestamp, count]) => {
       frame.add({
-        time: parseInt(timestamp) * 1000,
+        time: timestamp * 1000, // Convert to milliseconds for Grafana
         count: count,
       });
     });
@@ -221,37 +259,50 @@ export class DataSource extends DataSourceApi<RollbarQuery, RollbarDataSourceOpt
 
   private async queryTopActiveItems(target: RollbarQuery, from: number, to: number): Promise<MutableDataFrame> {
     const params = this.buildQueryParams(target);
-    const response = await this.request<RollbarItemsResponse>('/items', params);
+    const response = await this.request<RollbarTopActiveItemsResponse>('/reports/top_active_items', params);
 
     if (response.data.err !== 0) {
       throw new Error('Rollbar API error');
     }
 
-    // Sort items by total occurrences and take top 10
-    const items = response.data.result.items
-      .sort((a, b) => b.total_occurrences - a.total_occurrences)
-      .slice(0, 10);
+    const topItems = response.data.result;
 
     const frame = new MutableDataFrame({
       refId: target.refId,
       fields: [
         { name: 'time', type: FieldType.time },
+        { name: 'id', type: FieldType.number },
         { name: 'title', type: FieldType.string },
-        { name: 'total_occurrences', type: FieldType.number },
-        { name: 'level', type: FieldType.string },
+        { name: 'occurrences', type: FieldType.number },
+        { name: 'unique_occurrences', type: FieldType.number },
+        { name: 'counter', type: FieldType.number },
+        { name: 'level', type: FieldType.number },
+        { name: 'framework', type: FieldType.number },
         { name: 'environment', type: FieldType.string },
-        { name: 'status', type: FieldType.string },
+        { name: 'project_id', type: FieldType.number },
+        { name: 'counts_sum', type: FieldType.number }, // Sum of 24h counts
+        { name: 'counts_recent', type: FieldType.number }, // Last hour count
       ],
     });
 
-    items.forEach((item: RollbarItem) => {
+    topItems.forEach((topItem: RollbarTopActiveItem) => {
+      const item = topItem.item;
+      const countsSum = topItem.counts.reduce((sum: number, count: number) => sum + count, 0);
+      const recentCount = topItem.counts[topItem.counts.length - 1] || 0; // Last hour
+
       frame.add({
         time: item.last_occurrence_timestamp * 1000,
+        id: item.id,
         title: item.title,
-        total_occurrences: item.total_occurrences,
+        occurrences: item.occurrences,
+        unique_occurrences: item.unique_occurrences,
+        counter: item.counter,
         level: item.level,
+        framework: item.framework,
         environment: item.environment,
-        status: item.status,
+        project_id: item.project_id,
+        counts_sum: countsSum,
+        counts_recent: recentCount,
       });
     });
 
