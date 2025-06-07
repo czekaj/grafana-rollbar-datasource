@@ -1,115 +1,242 @@
-# Grafana data source plugin template
+# Rollbar Data Source Plugin for Grafana
 
-This template is a starting point for building a Data Source Plugin for Grafana.
+A Grafana data source plugin that enables you to query and visualize error monitoring data from Rollbar directly in your Grafana dashboards.
 
-## What are Grafana data source plugins?
+## Overview
 
-Grafana supports a wide range of data sources, including Prometheus, MySQL, and even Datadog. There’s a good chance you can already visualize metrics from the systems you have set up. In some cases, though, you already have an in-house metrics solution that you’d like to add to your Grafana dashboards. Grafana Data Source Plugins enables integrating such solutions with Grafana.
+This plugin provides seamless integration between Rollbar's error monitoring service and Grafana, allowing you to:
 
-## Getting started
+- Monitor error trends and patterns over time
+- Create alerts based on error thresholds  
+- Correlate errors with other metrics in unified dashboards
+- Track error resolution progress and team performance
 
-### Frontend
+## Features
 
-1. Install dependencies
+### Query Types
+- **Occurrences**: Individual error instances with detailed context
+- **Items**: Grouped error items with aggregated statistics
+- **Occurrence Counts**: Time-series data for trend analysis
+- **Top Active Items**: Most problematic errors for prioritization
 
+### Filtering & Analysis
+- Filter by environment, error level, framework, and more
+- Support for multiple Rollbar projects via separate data sources
+- Rich error context including server info, user data, and stack traces
+- Time-range aware queries with automatic bucket sizing
+
+## Prerequisites
+
+- Grafana 10.4.0 or later
+- Rollbar account with API access
+- Rollbar read token (`read` or `post_server_item` scope)
+
+## Installation
+
+### From Release (Recommended)
+
+1. Download the latest release from the [releases page](https://github.com/czekaj/grafana-rollbar-datasource/releases)
+2. Extract to your Grafana plugins directory:
+   ```bash
+   # Default locations:
+   # Linux: /var/lib/grafana/plugins/
+   # macOS: /usr/local/var/lib/grafana/plugins/
+   # Windows: data/plugins/ (relative to Grafana installation)
+   
+   unzip rollbar-datasource-*.zip -d /var/lib/grafana/plugins/
+   ```
+3. Restart Grafana
+4. Go to Configuration > Data Sources > Add data source
+5. Select "Rollbar" from the list
+
+### Development Installation
+
+Clone and build the plugin locally:
+
+```bash
+git clone https://github.com/czekaj/grafana-rollbar-datasource.git
+cd grafana-rollbar-datasource
+npm install
+npm run build
+```
+
+## Configuration
+
+### Data Source Setup
+
+1. **API Token**: Get your Rollbar read token
+   - Go to your Rollbar project → Settings → Project Access Tokens
+   - Create or copy a token with `read` scope
+
+2. **Project ID**: Find your Rollbar project ID
+   - Available in your Rollbar project URL: `rollbar.com/YourAccount/projects/PROJECT_ID/`
+
+3. **Multiple Projects**: Create separate data source instances for each Rollbar project
+   - Each API token is project-specific
+   - Name them clearly (e.g., "Rollbar - Production", "Rollbar - Staging")
+
+### Example Configuration
+
+```yaml
+apiVersion: 1
+datasources:
+  - name: Rollbar Production
+    type: peppermintengineering-rollbar-datasource
+    access: proxy
+    url: https://api.rollbar.com/api/1/
+    jsonData:
+      projectId: "123456"
+    secureJsonData:
+      apiKey: "your-rollbar-read-token"
+```
+
+## Usage Examples
+
+### Error Rate Monitoring
+
+Create a time-series panel with "Occurrence Counts" to monitor error rates:
+
+```
+Query Type: Occurrence Counts
+Environment: production
+Level: error
+Time Range: Last 24 hours
+```
+
+### Error Prioritization
+
+Use "Top Active Items" in a table panel to identify critical issues:
+
+```
+Query Type: Top Active Items
+Environment: production
+Level: error,critical
+```
+
+### Detailed Error Analysis
+
+Combine "Occurrences" and "Items" queries for comprehensive error investigation:
+
+```
+Query Type: Occurrences
+Environment: production
+Framework: rails
+Level: error
+```
+
+## Development
+
+### Setup
+
+1. **Install dependencies**
    ```bash
    npm install
    ```
 
-2. Build plugin in development mode and run in watch mode
-
+2. **Development mode** (with file watching)
    ```bash
    npm run dev
    ```
 
-3. Build plugin in production mode
-
+3. **Production build**
    ```bash
    npm run build
    ```
 
-4. Run the tests (using Jest)
-
+4. **Run tests**
    ```bash
-   # Runs the tests and watches for changes, requires git init first
    npm run test
-
-   # Exits after running all the tests
-   npm run test:ci
    ```
 
-5. Spin up a Grafana instance and run the plugin inside it (using Docker)
-
+5. **Development server** (Docker-based Grafana instance)
    ```bash
    npm run server
    ```
 
-6. Run the E2E tests (using Playwright)
-
+6. **E2E tests**
    ```bash
-   # Spins up a Grafana instance first that we tests against
-   npm run server
-
-   # If you wish to start a certain Grafana version. If not specified will use latest by default
-   GRAFANA_VERSION=11.3.0 npm run server
-
-   # Starts the tests
    npm run e2e
    ```
 
-7. Run the linter
+### Project Structure
 
-   ```bash
-   npm run lint
+```
+├── src/
+│   ├── components/          # React components
+│   │   ├── ConfigEditor.tsx # Data source configuration UI
+│   │   └── QueryEditor.tsx  # Query builder UI
+│   ├── datasource.ts        # Main data source implementation
+│   ├── types.ts            # TypeScript interfaces
+│   └── module.ts           # Plugin entry point
+├── dist/                   # Built plugin files
+└── tests/                  # Test files
+```
 
-   # or
+### API Integration
 
-   npm run lint:fix
-   ```
+The plugin integrates with these Rollbar API endpoints:
 
-# Distributing your plugin
+- `GET /api/1/instances` - Individual occurrences
+- `GET /api/1/items` - Grouped error items  
+- `POST /api/1/reports/occurrence_counts` - Time-series counts
+- `GET /api/1/reports/top_active_items` - Most active errors
 
-When distributing a Grafana plugin either within the community or privately the plugin must be signed so the Grafana application can verify its authenticity. This can be done with the `@grafana/sign-plugin` package.
+## Contributing
 
-_Note: It's not necessary to sign a plugin during development. The docker development environment that is scaffolded with `@grafana/create-plugin` caters for running the plugin without a signature._
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/amazing-feature`
+3. Commit your changes: `git commit -m 'Add amazing feature'`
+4. Push to the branch: `git push origin feature/amazing-feature`
+5. Open a pull request
 
-## Initial steps
+### Guidelines
 
-Before signing a plugin please read the Grafana [plugin publishing and signing criteria](https://grafana.com/legal/plugins/#plugin-publishing-and-signing-criteria) documentation carefully.
+- Follow TypeScript best practices
+- Add tests for new functionality
+- Update documentation as needed
+- Ensure all tests pass before submitting
 
-`@grafana/create-plugin` has added the necessary commands and workflows to make signing and distributing a plugin via the grafana plugins catalog as straightforward as possible.
+## Troubleshooting
 
-Before signing a plugin for the first time please consult the Grafana [plugin signature levels](https://grafana.com/legal/plugins/#what-are-the-different-classifications-of-plugins) documentation to understand the differences between the types of signature level.
+### Common Issues
 
-1. Create a [Grafana Cloud account](https://grafana.com/signup).
-2. Make sure that the first part of the plugin ID matches the slug of your Grafana Cloud account.
-   - _You can find the plugin ID in the `plugin.json` file inside your plugin directory. For example, if your account slug is `acmecorp`, you need to prefix the plugin ID with `acmecorp-`._
-3. Create a Grafana Cloud API key with the `PluginPublisher` role.
-4. Keep a record of this API key as it will be required for signing a plugin
+**"Cannot connect to Rollbar API"**
+- Verify API token has correct permissions
+- Check network connectivity to `api.rollbar.com`
+- Ensure token matches the configured project ID
 
-## Signing a plugin
+**No data returned**
+- Verify project ID is correct
+- Check time range has data
+- Review filter settings (environment, level, etc.)
 
-### Using Github actions release workflow
+**Rate limiting**
+- Rollbar allows 5,000 requests/hour for read tokens
+- Consider longer refresh intervals for high-frequency dashboards
 
-If the plugin is using the github actions supplied with `@grafana/create-plugin` signing a plugin is included out of the box. The [release workflow](./.github/workflows/release.yml) can prepare everything to make submitting your plugin to Grafana as easy as possible. Before being able to sign the plugin however a secret needs adding to the Github repository.
+### Debug Mode
 
-1. Please navigate to "settings > secrets > actions" within your repo to create secrets.
-2. Click "New repository secret"
-3. Name the secret "GRAFANA_API_KEY"
-4. Paste your Grafana Cloud API key in the Secret field
-5. Click "Add secret"
+Enable debug logging in Grafana:
+```bash
+# Add to grafana.ini
+[log]
+level = debug
+filters = plugins.rollbar-datasource:debug
+```
 
-#### Push a version tag
+## License
 
-To trigger the workflow we need to push a version tag to github. This can be achieved with the following steps:
+This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
 
-1. Run `npm version <major|minor|patch>`
-2. Run `git push origin main --follow-tags`
+## Support
 
-## Learn more
+- 📖 [Documentation](src/README.md)
+- 🐛 [Issue Tracker](https://github.com/czekaj/grafana-rollbar-datasource/issues)
+- 💬 [Discussions](https://github.com/czekaj/grafana-rollbar-datasource/discussions)
+- 📧 [Contact](https://github.com/czekaj)
 
-Below you can find source code for existing app plugins and other related documentation.
+## Acknowledgments
 
-- [Basic data source plugin example](https://github.com/grafana/grafana-plugin-examples/tree/master/examples/datasource-basic#readme)
-- [`plugin.json` documentation](https://grafana.com/developers/plugin-tools/reference/plugin-json)
-- [How to sign a plugin?](https://grafana.com/developers/plugin-tools/publish-a-plugin/sign-a-plugin)
+- Built with [@grafana/create-plugin](https://github.com/grafana/plugin-tools)
+- Rollbar API documentation and support
+- Grafana community for plugin development resources
