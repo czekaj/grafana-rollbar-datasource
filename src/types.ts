@@ -124,7 +124,7 @@ export interface RollbarItemsResponse {
 
 export interface RollbarOccurrenceCountsResponse {
   err: number;
-  result: [number, number][]; // Array of [timestamp, count] pairs
+  result: Array<[number, number]>; // Array of [timestamp, count] pairs
 }
 
 export interface RollbarTopActiveItem {
